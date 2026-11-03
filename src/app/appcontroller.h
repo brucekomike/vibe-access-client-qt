@@ -1,0 +1,106 @@
+#pragma once
+
+#include "accountclient.h"
+#include "brand.h"
+#include "catalog.h"
+#include "catalogmodel.h"
+#include "http.h"
+#include "indexverifier.h"
+#include "installer.h"
+#include "receipts.h"
+#include "secretstore.h"
+
+#include <QObject>
+#include <QSettings>
+#include <QTimer>
+#include <QVariantMap>
+
+#include <functional>
+#include <memory>
+
+namespace vibe {
+
+class AppController : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(bool signedIn READ signedIn NOTIFY sessionChanged)
+    Q_PROPERTY(QString userEmail READ userEmail NOTIFY sessionChanged)
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(QString statusText READ statusText NOTIFY statusChanged)
+    Q_PROPERTY(QVariantMap brand READ brand NOTIFY brandChanged)
+    Q_PROPERTY(bool accountConfigured READ accountConfigured NOTIFY brandChanged)
+    Q_PROPERTY(QString bootstrapUrl READ bootstrapUrl NOTIFY settingsChanged)
+    Q_PROPERTY(CatalogModel *catalog READ catalog CONSTANT)
+
+public:
+    explicit AppController(QObject *parent = nullptr);
+
+    // Loads the session and cached data, then refreshes. Call once after the QML engine is ready.
+    void start();
+
+    bool signedIn() const { return m_signedIn; }
+    QString userEmail() const { return m_userEmail; }
+    bool busy() const { return m_busy; }
+    QString statusText() const { return m_status; }
+    QVariantMap brand() const { return m_brand.toVariantMap(); }
+    bool accountConfigured() const { return !m_account.baseUrl().isEmpty(); }
+    QString bootstrapUrl() const;
+    CatalogModel *catalog() const { return m_model; }
+
+    Q_INVOKABLE void signIn(const QString &email, const QString &password);
+    Q_INVOKABLE void signOut();
+    Q_INVOKABLE void refresh();
+    Q_INVOKABLE void install(const QString &productId);
+    Q_INVOKABLE void setBootstrapOverride(const QString &url);
+
+signals:
+    void sessionChanged();
+    void busyChanged();
+    void statusChanged();
+    void brandChanged();
+    void settingsChanged();
+
+private:
+    void loadSession();
+    void persistSession();
+    void clearLocalSession();
+    void loadBrandCache();
+    void applyBrand(const BrandDocument &brand);
+    void fetchBrand();
+    void refreshIndex();
+    void fetchIndex();
+    void finishRefresh();
+    void renewStorage(std::function<void(bool)> next);
+    void withFreshStorage(std::function<void(bool)> next);
+    void loadCachedCatalog();
+    bool applyIndex(const IndexResponse &response);
+    void rebuildCatalog();
+    void handleApiError(const ApiError &error);
+    QString describeError(const ApiError &error) const;
+    void setBusy(bool busy);
+    void setStatus(const QString &text);
+    QString dataPath(const QString &relative) const;
+
+    QtHttpTransport m_http;
+    AccountClient m_account;
+    std::unique_ptr<SecretStore> m_secrets;
+    ReceiptStore m_receipts;
+    IndexVerifier m_verifier;
+    CatalogModel *m_model = nullptr;
+    Installer *m_installer = nullptr;
+    QTimer m_timer;
+    QSettings m_settings;
+    QString m_dataDir;
+
+    BrandDocument m_brand;
+    CatalogDoc m_catalog;
+    QString m_indexEtag;
+    StorageCredentials m_storage;
+    QString m_sessionToken;
+    QString m_userEmail;
+    bool m_signedIn = false;
+    bool m_busy = false;
+    bool m_refreshing = false;
+    QString m_status;
+};
+
+}  // namespace vibe
