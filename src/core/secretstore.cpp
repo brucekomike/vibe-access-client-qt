@@ -8,7 +8,12 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <Security/Security.h>
 #else
+// qtmetamacros.h defines `signals` as Q_SIGNALS, and gio's gdbusintrospection.h uses
+// `signals` as a struct field, so the glib headers must not be parsed with that macro live.
+#pragma push_macro("signals")
+#undef signals
 #include <libsecret/secret.h>
+#pragma pop_macro("signals")
 #endif
 
 namespace vibe {
