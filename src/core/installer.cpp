@@ -36,7 +36,8 @@ bool isSupportedPlan(const InstallPlan &plan)
     return plan.kind == QLatin1StringView("zip") && plan.installType == QLatin1StringView("app-bundle")
         && plan.installName.endsWith(QLatin1StringView(".app"));
 #elif defined(Q_OS_WIN)
-    return plan.kind == QLatin1StringView("msi") && plan.installType == QLatin1StringView("msi");
+    return (plan.kind == QLatin1StringView("msi") && plan.installType == QLatin1StringView("msi"))
+        || (plan.kind == QLatin1StringView("zip") && plan.installType == QLatin1StringView("archive"));
 #else
     return plan.kind == QLatin1StringView("tar.gz") && plan.installType == QLatin1StringView("archive");
 #endif
@@ -80,6 +81,14 @@ QString installPackage(const InstallPlan &plan, const QString &path)
     }
     return QString();
 #elif defined(Q_OS_WIN)
+    if (plan.kind == QLatin1StringView("zip") && plan.installType == QLatin1StringView("archive")) {
+        const QString destination = QDir::homePath() + QStringLiteral("/AppData/Local/VibeAccess/") + plan.productId;
+        QDir().mkpath(destination);
+        return runProcess(QStringLiteral("tar.exe"),
+                          {QStringLiteral("-xf"), QDir::toNativeSeparators(path),
+                           QStringLiteral("-C"), QDir::toNativeSeparators(destination)},
+                          {0});
+    }
     // Per-user install where the package supports it. 3010 means success with a pending reboot.
     return runProcess(QStringLiteral("msiexec"),
                       {QStringLiteral("/i"), QDir::toNativeSeparators(path), QStringLiteral("/qn"),

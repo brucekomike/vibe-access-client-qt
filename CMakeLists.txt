@@ -12,6 +12,8 @@ qt_standard_project_setup(REQUIRES 6.5)
 
 set(VIBE_BOOTSTRAP_URL_DEFAULT "https://cdn.example.com/brand/v1/brand.json" CACHE STRING
     "Bootstrap URL for brand.json, baked into the build")
+set(VIBE_TRUSTED_PUBLIC_KEYS "" CACHE STRING
+    "Semicolon- or comma-separated base64 Ed25519 public keys baked into the build")
 
 add_library(vibe_core STATIC
     src/core/semver.cpp
@@ -26,6 +28,8 @@ add_library(vibe_core STATIC
     src/core/secretstore.cpp
 )
 target_include_directories(vibe_core PUBLIC src/core)
+target_compile_definitions(vibe_core PRIVATE
+    VIBE_TRUSTED_PUBLIC_KEYS_DEFAULT="${VIBE_TRUSTED_PUBLIC_KEYS}")
 target_link_libraries(vibe_core PUBLIC Qt6::Core Qt6::Network OpenSSL::Crypto)
 
 if(APPLE)

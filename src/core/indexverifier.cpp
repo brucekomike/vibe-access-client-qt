@@ -1,6 +1,11 @@
 #include "indexverifier.h"
 
+#include <QRegularExpression>
 #include <openssl/evp.h>
+
+#ifndef VIBE_TRUSTED_PUBLIC_KEYS_DEFAULT
+#define VIBE_TRUSTED_PUBLIC_KEYS_DEFAULT ""
+#endif
 
 namespace vibe {
 
@@ -46,9 +51,18 @@ IndexVerifier::IndexVerifier(const QStringList &base64PublicKeys)
 
 QStringList IndexVerifier::bundledTrustedKeys()
 {
-    // Release public keys are provisioned at build time. Empty means no index can be verified,
-    // and the catalog stays unavailable. See README.md.
-    return {};
+    QStringList keys;
+    auto appendFrom = [&keys](const QString &raw) {
+        static const QRegularExpression sep(QStringLiteral(R"([,;\s]+)"));
+        for (const QString &part : raw.split(sep, Qt::SkipEmptyParts)) {
+            if (!keys.contains(part)) {
+                keys.append(part);
+            }
+        }
+    };
+    appendFrom(QStringLiteral(VIBE_TRUSTED_PUBLIC_KEYS_DEFAULT));
+    appendFrom(qEnvironmentVariable("VIBE_TRUSTED_PUBLIC_KEYS"));
+    return keys;
 }
 
 bool IndexVerifier::verify(const QByteArray &document, const QByteArray &signatureBase64) const

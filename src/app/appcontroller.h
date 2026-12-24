@@ -28,6 +28,7 @@ class AppController : public QObject {
     Q_PROPERTY(QString statusText READ statusText NOTIFY statusChanged)
     Q_PROPERTY(QVariantMap brand READ brand NOTIFY brandChanged)
     Q_PROPERTY(bool accountConfigured READ accountConfigured NOTIFY brandChanged)
+    Q_PROPERTY(bool requiresAuth READ requiresAuth NOTIFY brandChanged)
     Q_PROPERTY(QString bootstrapUrl READ bootstrapUrl NOTIFY settingsChanged)
     Q_PROPERTY(CatalogModel *catalog READ catalog CONSTANT)
 
@@ -43,10 +44,12 @@ public:
     QString statusText() const { return m_status; }
     QVariantMap brand() const { return m_brand.toVariantMap(); }
     bool accountConfigured() const { return !m_account.baseUrl().isEmpty(); }
+    bool requiresAuth() const { return m_brand.requiresAuth; }
     QString bootstrapUrl() const;
     CatalogModel *catalog() const { return m_model; }
 
     Q_INVOKABLE void signIn(const QString &email, const QString &password);
+    Q_INVOKABLE void signInWithOidc();
     Q_INVOKABLE void signOut();
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void install(const QString &productId);

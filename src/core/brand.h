@@ -23,6 +23,8 @@ struct BrandDocument {
     QString shortName = QStringLiteral("Vibe");
     QString vendor;
     QString description;
+    QString edition;
+    bool requiresAuth = true;
     BrandColors colors;
 
     QString logoUrl;
@@ -31,9 +33,13 @@ struct BrandDocument {
     QString iconDarkUrl;
 
     QString accountUrl;
+    QString indexUrl;
     QString storageUrl;
     QString bucket;
     QString region;
+
+    QString oidcIssuer;
+    QString oidcClientId;
 
     QString supportUrl;
     QString supportEmail;

@@ -84,6 +84,12 @@ std::optional<BrandDocument> BrandDocument::parse(const QByteArray &json, QStrin
     }
     brand.vendor = stringField(root, "vendor");
     brand.description = stringField(root, "description");
+    brand.edition = stringField(root, "edition");
+    if (root.contains(QLatin1StringView("requiresAuth"))) {
+        brand.requiresAuth = root.value(QLatin1StringView("requiresAuth")).toBool(true);
+    } else if (brand.edition == QLatin1StringView("hobbist")) {
+        brand.requiresAuth = false;
+    }
 
     brand.colors.primary = primary;
     brand.colors.accent = colorField(colorsObject, "accent", brand.colors.accent);
@@ -100,9 +106,14 @@ std::optional<BrandDocument> BrandDocument::parse(const QByteArray &json, QStrin
 
     const QJsonObject endpoints = root.value(QLatin1StringView("endpoints")).toObject();
     brand.accountUrl = urlField(endpoints, "account");
+    brand.indexUrl = urlField(endpoints, "index");
     brand.storageUrl = urlField(endpoints, "storage");
     brand.bucket = stringField(endpoints, "bucket");
     brand.region = stringField(endpoints, "region");
+
+    const QJsonObject oidc = root.value(QLatin1StringView("oidc")).toObject();
+    brand.oidcIssuer = urlField(oidc, "issuer");
+    brand.oidcClientId = stringField(oidc, "clientId");
 
     const QJsonObject support = root.value(QLatin1StringView("support")).toObject();
     brand.supportUrl = urlField(support, "url");
@@ -118,6 +129,8 @@ QVariantMap BrandDocument::toVariantMap() const
     map.insert(QStringLiteral("shortName"), shortName);
     map.insert(QStringLiteral("vendor"), vendor);
     map.insert(QStringLiteral("description"), description);
+    map.insert(QStringLiteral("edition"), edition);
+    map.insert(QStringLiteral("requiresAuth"), requiresAuth);
     map.insert(QStringLiteral("primary"), colors.primary);
     map.insert(QStringLiteral("accent"), colors.accent);
     map.insert(QStringLiteral("background"), colors.background);
@@ -129,8 +142,12 @@ QVariantMap BrandDocument::toVariantMap() const
     map.insert(QStringLiteral("icon"), iconUrl);
     map.insert(QStringLiteral("iconDark"), iconDarkUrl);
     map.insert(QStringLiteral("accountUrl"), accountUrl);
+    map.insert(QStringLiteral("indexUrl"), indexUrl);
     map.insert(QStringLiteral("supportUrl"), supportUrl);
     map.insert(QStringLiteral("supportEmail"), supportEmail);
+    map.insert(QStringLiteral("oidcEnabled"), !oidcIssuer.isEmpty() && !oidcClientId.isEmpty());
+    map.insert(QStringLiteral("oidcIssuer"), oidcIssuer);
+    map.insert(QStringLiteral("oidcClientId"), oidcClientId);
     return map;
 }
 

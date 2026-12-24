@@ -12,6 +12,7 @@ namespace vibe {
 
 struct ArtifactInfo {
     QString key;
+    QString downloadUrl;
     qint64 size = 0;
     QString sha256;
     QString kind;

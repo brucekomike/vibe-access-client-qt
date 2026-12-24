@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 Page {
-    background: Rectangle { color: app.brand.background }
+    background: Rectangle { color: window.bgColor }
 
     ColumnLayout {
         anchors.fill: parent
@@ -14,12 +14,12 @@ Page {
             text: qsTr("Settings")
             font.pixelSize: 20
             font.bold: true
-            color: app.brand.text
+            color: window.fgColor
         }
 
         Label {
             text: qsTr("Bootstrap URL (branding)")
-            color: app.brand.text
+            color: window.fgColor
         }
 
         TextField {
@@ -46,13 +46,13 @@ Page {
         Label {
             visible: app.brand.vendor.length > 0
             text: qsTr("Vendor: %1").arg(app.brand.vendor)
-            color: app.brand.text
+            color: window.fgColor
         }
 
         Label {
             visible: app.brand.supportEmail.length > 0
             text: qsTr("Support: %1").arg(app.brand.supportEmail)
-            color: app.brand.text
+            color: window.fgColor
         }
 
         Item { Layout.fillHeight: true }
@@ -60,7 +60,7 @@ Page {
         Label {
             visible: app.signedIn
             text: app.userEmail
-            color: app.brand.text
+            color: window.fgColor
             opacity: 0.7
         }
 

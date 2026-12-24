@@ -29,8 +29,31 @@ ArtifactInfo parseArtifact(const QJsonObject &object, bool *valid)
     artifact.installName = stringValue(install, "name");
     artifact.productCode = stringValue(install, "productCode");
 
+    const QJsonArray sources = object.value(QLatin1StringView("sources")).toArray();
+    for (const QJsonValue &srcVal : sources) {
+        const QJsonObject src = srcVal.toObject();
+        const QString srcKind = stringValue(src, "kind");
+        if (srcKind == QLatin1StringView("git_release")) {
+            const QString repo = stringValue(src, "repo");
+            const QString tag = stringValue(src, "tag");
+            const QString asset = stringValue(src, "asset");
+            if (!repo.isEmpty() && !tag.isEmpty() && !asset.isEmpty()) {
+                artifact.downloadUrl = QStringLiteral("https://github.com/%1/releases/download/%2/%3")
+                                           .arg(repo, tag, asset);
+                break;
+            }
+        } else if (srcKind == QLatin1StringView("direct")) {
+            const QString url = stringValue(src, "url");
+            if (!url.isEmpty()) {
+                artifact.downloadUrl = url;
+                break;
+            }
+        }
+    }
+
     static const QRegularExpression sha256Pattern(QStringLiteral(R"(^[0-9a-f]{64}$)"));
-    *valid = !artifact.key.isEmpty() && artifact.size > 0 && sha256Pattern.match(artifact.sha256).hasMatch()
+    const bool hasLocation = !artifact.key.isEmpty() || !artifact.downloadUrl.isEmpty();
+    *valid = hasLocation && artifact.size > 0 && sha256Pattern.match(artifact.sha256).hasMatch()
         && !artifact.kind.isEmpty() && !artifact.installType.isEmpty();
     return artifact;
 }
