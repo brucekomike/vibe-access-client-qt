@@ -60,6 +60,16 @@ private slots:
                                         ->channels.value(QStringLiteral("stable"));
         QVERIFY(channel.artifacts.isEmpty());
     }
+
+    void parsesCatalogWithUtf8Bom()
+    {
+        QByteArray withBom("\xEF\xBB\xBF");
+        withBom.append(catalogJson(1, QLatin1StringView(kSha)));
+        QString error;
+        const auto catalog = parseCatalog(withBom, &error);
+        QVERIFY2(catalog.has_value(), qPrintable(error));
+        QVERIFY(catalog->findProduct(QStringLiteral("com.example.editor")) != nullptr);
+    }
 };
 
 QTEST_APPLESS_MAIN(CatalogTest)

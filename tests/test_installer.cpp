@@ -104,6 +104,39 @@ private slots:
         QVERIFY(!installer.isBusy());
     }
 
+#if defined(Q_OS_WIN)
+    void windowsExeSilentPlanPassesSupportCheck()
+    {
+        QTemporaryDir dir;
+        FakeTransport transport;
+        transport.body = "fake installer bytes";
+        ReceiptStore receipts(dir.filePath(QStringLiteral("receipts")));
+        Installer installer(&transport, dir.filePath(QStringLiteral("staging")), receipts);
+
+        InstallPlan plan;
+        plan.productId = QStringLiteral("com.qingaudio.qqmanager");
+        plan.version = QStringLiteral("1.0.36");
+        plan.channel = QStringLiteral("stable");
+        plan.platform = currentPlatformKey();
+        plan.kind = QStringLiteral("exe");
+        plan.installType = QStringLiteral("exe-silent");
+        plan.size = transport.body.size();
+        plan.sha256 = QString(64, QLatin1Char('0'));
+
+        QSignalSpy finished(&installer, &Installer::finished);
+        HttpRequest request;
+        request.url = QUrl(QStringLiteral("https://example.com/setup.exe"));
+        installer.install(plan, request);
+
+        QCOMPARE(finished.count(), 1);
+        const QList<QVariant> args = finished.takeFirst();
+        QCOMPARE(args.at(1).toBool(), false);
+        QCOMPARE(args.at(2).toString(), QStringLiteral("download SHA-256 does not match the index"));
+        QVERIFY(!receipts.load(plan.productId).has_value());
+        QVERIFY(!installer.isBusy());
+    }
+#endif
+
     void receiptsRoundTrip()
     {
         QTemporaryDir dir;

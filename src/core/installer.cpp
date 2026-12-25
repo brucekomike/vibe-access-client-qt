@@ -37,6 +37,7 @@ bool isSupportedPlan(const InstallPlan &plan)
         && plan.installName.endsWith(QLatin1StringView(".app"));
 #elif defined(Q_OS_WIN)
     return (plan.kind == QLatin1StringView("msi") && plan.installType == QLatin1StringView("msi"))
+        || (plan.kind == QLatin1StringView("exe") && plan.installType == QLatin1StringView("exe-silent"))
         || (plan.kind == QLatin1StringView("zip") && plan.installType == QLatin1StringView("archive"));
 #else
     return plan.kind == QLatin1StringView("tar.gz") && plan.installType == QLatin1StringView("archive");
@@ -88,6 +89,9 @@ QString installPackage(const InstallPlan &plan, const QString &path)
                           {QStringLiteral("-xf"), QDir::toNativeSeparators(path),
                            QStringLiteral("-C"), QDir::toNativeSeparators(destination)},
                           {0});
+    }
+    if (plan.kind == QLatin1StringView("exe") && plan.installType == QLatin1StringView("exe-silent")) {
+        return runProcess(QDir::toNativeSeparators(path), {}, {0, 3010});
     }
     // Per-user install where the package supports it. 3010 means success with a pending reboot.
     return runProcess(QStringLiteral("msiexec"),
