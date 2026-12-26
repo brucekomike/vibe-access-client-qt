@@ -11,6 +11,7 @@ Dialog {
     title: i18n.strings.dlgDownloadTitle
 
     property string draftDir: ""
+    property string draftWatchDir: ""
     property string draftMirrorMode: "direct"
     property string draftCustomMirror: ""
     property bool draftAutoInstall: true
@@ -27,6 +28,7 @@ Dialog {
     function loadFromApp() {
         const opts = app.downloadOptions
         draftDir = opts.downloadDir || ""
+        draftWatchDir = opts.watchDir || ""
         draftMirrorMode = opts.mirrorMode || "direct"
         draftCustomMirror = opts.customMirrorPrefix || ""
         draftAutoInstall = opts.autoInstall !== undefined ? Boolean(opts.autoInstall) : true
@@ -99,6 +101,56 @@ Dialog {
                 hoverEnabled: true
                 implicitHeight: 36
                 onClicked: app.openDownloadDirectory()
+                background: Rectangle {
+                    radius: window.radiusControl
+                    color: parent.hovered ? window.hoverBgColor : window.subtleBgColor
+                }
+                contentItem: Text {
+                    text: parent.text
+                    color: window.fgColor
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    leftPadding: 12
+                    rightPadding: 12
+                }
+            }
+        }
+
+        Label {
+            text: i18n.strings.labelWatchDir
+            color: window.fgColor
+            font.pixelSize: 13
+            font.weight: Font.DemiBold
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            TextField {
+                id: watchDirField
+                Layout.fillWidth: true
+                implicitHeight: 36
+                text: dlg.draftWatchDir
+                color: window.fgColor
+                leftPadding: 12
+                rightPadding: 12
+                onTextChanged: dlg.draftWatchDir = text
+                background: Rectangle {
+                    radius: window.radiusControl
+                    color: window.subtleBgColor
+                    border.color: watchDirField.activeFocus ? app.brand.primary : window.borderColor
+                    border.width: watchDirField.activeFocus ? 1.5 : 1
+                }
+            }
+
+            Button {
+                text: i18n.strings.btnOpenFolder
+                hoverEnabled: true
+                implicitHeight: 36
+                onClicked: app.openWatchDirectory()
                 background: Rectangle {
                     radius: window.radiusControl
                     color: parent.hovered ? window.hoverBgColor : window.subtleBgColor
@@ -310,7 +362,8 @@ Dialog {
                             dlg.draftMirrorMode,
                             dlg.draftCustomMirror,
                             dlg.draftAutoInstall,
-                            dlg.draftFallbackBrowser)) {
+                            dlg.draftFallbackBrowser,
+                            dlg.draftWatchDir)) {
                         dlg.accept()
                     }
                 }

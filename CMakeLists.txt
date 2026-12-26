@@ -20,6 +20,7 @@ add_library(vibe_core STATIC
     src/core/brand.cpp
     src/core/catalog.cpp
     src/core/downloadoptions.cpp
+    src/core/downloadwatcher.cpp
     src/core/applocale.cpp
     src/core/http.cpp
     src/core/accountclient.cpp
@@ -94,7 +95,7 @@ if(WIN32)
         endif()
     endif()
 endif()
-foreach(name IN ITEMS semver brand catalog ed25519 oss installer downloadoptions applocale)
+foreach(name IN ITEMS semver brand catalog ed25519 oss installer downloadoptions downloadwatcher applocale)
     qt_add_executable(vibe_test_${name} tests/test_${name}.cpp)
     target_link_libraries(vibe_test_${name} PRIVATE vibe_core Qt6::Test)
     add_test(NAME ${name} COMMAND vibe_test_${name})

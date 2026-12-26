@@ -62,11 +62,12 @@ public:
     Q_INVOKABLE void setBootstrapOverride(const QString &url);
     Q_INVOKABLE bool saveDownloadOptions(const QString &downloadDir, const QString &mirrorMode,
                                          const QString &customMirrorPrefix, bool autoInstall,
-                                         bool fallbackToBrowser);
+                                         bool fallbackToBrowser, const QString &watchDir = QString());
     Q_INVOKABLE void resetDownloadOptions();
     Q_INVOKABLE void openDownloadInBrowser(const QString &productId);
     Q_INVOKABLE void openUrlInBrowser(const QString &url);
     Q_INVOKABLE void openDownloadDirectory();
+    Q_INVOKABLE void openWatchDirectory();
     Q_INVOKABLE QString resolveProductDownloadUrl(const QString &productId) const;
     Q_INVOKABLE QString previewMirrorUrl(const QString &mirrorMode, const QString &customMirrorPrefix) const;
     Q_INVOKABLE QString formatBytes(qint64 bytes) const;
@@ -101,6 +102,7 @@ private:
     bool applyIndex(const IndexResponse &response);
     void rebuildCatalog();
     void maybeRunPendingInstall();
+    void scanWatchFolder();
     void handleApiError(const ApiError &error);
     QString describeError(const ApiError &error) const;
     void setBusy(bool busy);

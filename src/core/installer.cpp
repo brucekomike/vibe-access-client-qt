@@ -250,4 +250,44 @@ void Installer::handleDownloaded(const InstallPlan &plan, const QString &path, c
     emit finished(plan.productId, true, QString());
 }
 
+void Installer::installLocalFile(const InstallPlan &plan, const QString &localPath)
+{
+    if (m_busy) {
+        emit finished(plan.productId, false, QStringLiteral("another install is in progress"));
+        return;
+    }
+    if (!isSupportedPlan(plan)) {
+        emit finished(plan.productId, false, QStringLiteral("installer type is not supported on this platform"));
+        return;
+    }
+
+    m_busy = true;
+    m_lastSavedPath = localPath;
+    if (const QString error = verifyArtifactFile(localPath, plan.size, plan.sha256); !error.isEmpty()) {
+        m_busy = false;
+        emit finished(plan.productId, false, error);
+        return;
+    }
+    if (const QString error = installPackage(plan, localPath); !error.isEmpty()) {
+        m_busy = false;
+        emit finished(plan.productId, false, error);
+        return;
+    }
+
+    Receipt receipt;
+    receipt.productId = plan.productId;
+    receipt.version = plan.version;
+    receipt.channel = plan.channel;
+    receipt.platform = plan.platform;
+    receipt.sha256 = plan.sha256;
+    receipt.installedAt = QDateTime::currentDateTimeUtc();
+    QString receiptError;
+    m_busy = false;
+    if (!m_receipts.save(receipt, &receiptError)) {
+        emit finished(plan.productId, false, QStringLiteral("installed, but the receipt could not be saved"));
+        return;
+    }
+    emit finished(plan.productId, true, QString());
+}
+
 }  // namespace vibe
