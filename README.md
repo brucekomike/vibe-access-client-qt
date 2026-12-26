@@ -51,6 +51,26 @@ At runtime, the URL is taken from the user override (QSettings `bootstrapOverrid
 Linux needs `libsecret-1-dev` (pkg-config `libsecret-1`). Packaging: use `windeployqt`,
 `macdeployqt`, or `linuxdeploy` on the install tree; the CMake install rules only place the binary.
 
+### Windows self-contained packaging
+
+End users do not need Qt, OpenSSL, or the VC++ Redistributable installed:
+
+```powershell
+# 1. Assemble self-contained dist-windows/ (Qt 6 + QML + OpenSSL 3 + VC143 CRT)
+.\packaging\windows\deploy-bundle.ps1
+
+# 2. Build both standard (system/per-user) and portable (no registry/shortcuts) installers
+.\packaging\windows\build-installer.ps1 -Mode both -AppName "Qing Access" -AppPublisher "Qing Audio" -AppURL "https://github.com/Qing-Audio"
+
+# 3. Build single-file installation-free monolithic launcher EXE
+.\packaging\windows\build-portable-exe.ps1 -AppName "Qing Access" -AppPublisher "Qing Audio" -AppURL "https://github.com/Qing-Audio"
+```
+
+Outputs in `dist-installer/`:
+- `*-Setup.exe` — standard installer (`Program Files` or per-user, Start Menu & uninstaller).
+- `*-Portable-Setup.exe` — custom-folder portable installer (no registry uninstall key or shortcuts).
+- `*-Portable.exe` — single-file installation-free launcher (LZMA2-compressed bundle cached per version under `%LOCALAPPDATA%`).
+
 ## Security notes
 
 - Session token and storage credentials live only in the OS store: Credential Manager,

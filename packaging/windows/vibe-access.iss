@@ -1,4 +1,5 @@
 ; Inno Setup script for Vibe Access / branded Qt clients (e.g. Qing Access).
+; Supports both standard (system or per-user) and portable (custom folder, no registry/shortcuts) modes.
 ; Override defaults via ISCC /D<Name>=<Value>, or use build-installer.ps1.
 
 #ifndef AppName
@@ -26,7 +27,10 @@
   #define OutputDir "..\..\dist-installer"
 #endif
 #ifndef OutputBaseFilename
-  #define OutputBaseFilename "VibeAccess-" + AppVersion + "-Windows-x64"
+  #define OutputBaseFilename "VibeAccess-" + AppVersion + "-Windows-x64-Setup"
+#endif
+#ifndef InstallMode
+  #define InstallMode "standard"
 #endif
 
 [Setup]
@@ -38,11 +42,22 @@ AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}
 AppUpdatesURL={#AppURL}
+#if InstallMode == "portable"
+DefaultDirName={userdocs}\{#AppName}
+PrivilegesRequired=lowest
+CreateUninstallRegKey=no
+Uninstallable=no
+DisableProgramGroupPage=yes
+#else
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 AllowNoIcons=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
+DisableProgramGroupPage=auto
+UninstallDisplayIcon={app}\{#AppExeName}
+UninstallDisplayName={#AppName}
+#endif
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
@@ -50,23 +65,24 @@ OutputBaseFilename={#OutputBaseFilename}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-DisableProgramGroupPage=auto
-UninstallDisplayIcon={app}\{#AppExeName}
-UninstallDisplayName={#AppName}
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+#if InstallMode != "portable"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+#endif
 
 [Files]
 Source: "{#DistDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+#if InstallMode != "portable"
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
 Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
+#endif
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent

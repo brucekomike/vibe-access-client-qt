@@ -1,12 +1,14 @@
 <#
 .SYNOPSIS
-    Build the Windows Inno Setup installer (.exe) from a deployed Qt bundle directory.
+    Build Windows Inno Setup installer(s) (.exe) from a self-contained dist-windows bundle.
 .EXAMPLE
     .\packaging\windows\build-installer.ps1
 .EXAMPLE
-    .\packaging\windows\build-installer.ps1 -AppName "Qing Access" -AppPublisher "Qing Audio" -AppURL "https://github.com/Qing-Audio" -OutputBaseFilename "QingAccess-0.1.0-Windows-x64"
+    .\packaging\windows\build-installer.ps1 -Mode both -AppName "Qing Access" -AppPublisher "Qing Audio" -AppURL "https://github.com/Qing-Audio"
 #>
 param(
+    [ValidateSet("standard", "portable", "both")]
+    [string]$Mode = "standard",
     [string]$AppName = "Vibe Access",
     [string]$AppVersion = "0.1.0",
     [string]$AppPublisher = "Vibe Access",
@@ -30,14 +32,10 @@ if (-not $DistDir) {
 if (-not $OutputDir) {
     $OutputDir = Join-Path $repoRoot "dist-installer"
 }
-if (-not $OutputBaseFilename) {
-    $safeName = $AppName -replace '\s+', ''
-    $OutputBaseFilename = "$safeName-$AppVersion-Windows-x64"
-}
 
 $exePath = Join-Path $DistDir $AppExeName
 if (-not (Test-Path $exePath)) {
-    throw "Deployed executable not found: $exePath (run windeployqt into dist-windows first)."
+    throw "Deployed executable not found: $exePath (run packaging\windows\deploy-bundle.ps1 first)."
 }
 
 $isccCandidates = @(
@@ -53,30 +51,43 @@ if (-not $iscc) {
 }
 
 New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
-
-$args = @(
-    "/DAppName=$AppName",
-    "/DAppVersion=$AppVersion",
-    "/DAppPublisher=$AppPublisher",
-    "/DAppURL=$AppURL",
-    "/DAppExeName=$AppExeName",
-    "/DAppId=$AppId",
-    "/DDistDir=$DistDir",
-    "/DOutputDir=$OutputDir",
-    "/DOutputBaseFilename=$OutputBaseFilename",
-    $issFile
-)
+$safeName = $AppName -replace '\s+', ''
+$modes = if ($Mode -eq "both") { @("standard", "portable") } else { @($Mode) }
 
 Write-Host "Using ISCC: $iscc"
-Write-Host "Building $OutputBaseFilename.exe from $DistDir ..."
-& $iscc @args
-if ($LASTEXITCODE -ne 0) {
-    throw "ISCC failed with exit code $LASTEXITCODE"
-}
+foreach ($m in $modes) {
+    $baseName = if ($OutputBaseFilename -and $modes.Count -eq 1) {
+        $OutputBaseFilename
+    } elseif ($m -eq "portable") {
+        "$safeName-$AppVersion-Windows-x64-Portable-Setup"
+    } else {
+        "$safeName-$AppVersion-Windows-x64-Setup"
+    }
 
-$installerPath = Join-Path $OutputDir "$OutputBaseFilename.exe"
-$item = Get-Item $installerPath
-$sha256 = (Get-FileHash -Path $installerPath -Algorithm SHA256).Hash.ToLower()
-Write-Host "Created: $installerPath"
-Write-Host "Size:    $($item.Length) bytes ($([math]::Round($item.Length / 1MB, 2)) MB)"
-Write-Host "SHA-256: $sha256"
+    $args = @(
+        "/DInstallMode=$m",
+        "/DAppName=$AppName",
+        "/DAppVersion=$AppVersion",
+        "/DAppPublisher=$AppPublisher",
+        "/DAppURL=$AppURL",
+        "/DAppExeName=$AppExeName",
+        "/DAppId=$AppId",
+        "/DDistDir=$DistDir",
+        "/DOutputDir=$OutputDir",
+        "/DOutputBaseFilename=$baseName",
+        $issFile
+    )
+
+    Write-Host "Building [$m] $baseName.exe from $DistDir ..."
+    & $iscc @args
+    if ($LASTEXITCODE -ne 0) {
+        throw "ISCC ($m) failed with exit code $LASTEXITCODE"
+    }
+
+    $installerPath = Join-Path $OutputDir "$baseName.exe"
+    $item = Get-Item $installerPath
+    $sha256 = (Get-FileHash -Path $installerPath -Algorithm SHA256).Hash.ToLower()
+    Write-Host "Created: $installerPath"
+    Write-Host "Size:    $($item.Length) bytes ($([math]::Round($item.Length / 1MB, 2)) MB)"
+    Write-Host "SHA-256: $sha256"
+}
