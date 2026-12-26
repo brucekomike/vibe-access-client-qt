@@ -49,6 +49,9 @@ qt_add_executable(vibe-access
     src/app/appcontroller.cpp
     src/app/catalogmodel.cpp
 )
+if(WIN32)
+    target_sources(vibe-access PRIVATE resources/app.rc)
+endif()
 target_include_directories(vibe-access PRIVATE src/app)
 target_compile_definitions(vibe-access PRIVATE
     VIBE_BOOTSTRAP_URL_DEFAULT="${VIBE_BOOTSTRAP_URL_DEFAULT}")

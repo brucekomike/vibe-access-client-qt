@@ -65,6 +65,7 @@ OutputBaseFilename={#OutputBaseFilename}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\..\resources\app.ico
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
