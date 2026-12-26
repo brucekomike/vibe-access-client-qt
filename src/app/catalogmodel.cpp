@@ -29,6 +29,9 @@ QVariant CatalogModel::data(const QModelIndex &index, int role) const
     case InstalledVersionRole: return row.installedVersion;
     case ActionRole: return row.action;
     case ProgressRole: return m_progress.value(row.productId, -1.0);
+    case DownloadUrlRole: return row.downloadUrl;
+    case SizeBytesRole: return row.sizeBytes;
+    case PlatformRole: return row.platform;
     default: return {};
     }
 }
@@ -43,6 +46,9 @@ QHash<int, QByteArray> CatalogModel::roleNames() const
         {InstalledVersionRole, "installedVersion"},
         {ActionRole, "action"},
         {ProgressRole, "progress"},
+        {DownloadUrlRole, "downloadUrl"},
+        {SizeBytesRole, "sizeBytes"},
+        {PlatformRole, "platform"},
     };
 }
 
@@ -60,15 +66,22 @@ void CatalogModel::rebuild(const CatalogDoc &catalog, const QString &channel, co
         const auto channelIt = product.channels.constFind(channel);
         const bool hasChannel = channelIt != product.channels.constEnd();
         bool hasArtifact = false;
+        QString matchedPlatform;
+        ArtifactInfo matchedArtifact;
         if (hasChannel) {
             for (const QString &candidate : candidatePlatformKeys(platform)) {
                 if (channelIt->artifacts.contains(candidate)) {
                     hasArtifact = true;
+                    matchedPlatform = candidate;
+                    matchedArtifact = channelIt->artifacts.value(candidate);
                     break;
                 }
             }
         }
         row.channelVersion = hasChannel ? channelIt->version : QString();
+        row.platform = matchedPlatform;
+        row.downloadUrl = matchedArtifact.downloadUrl;
+        row.sizeBytes = matchedArtifact.size;
 
         const auto receipt = receipts.load(product.id);
         row.installedVersion = receipt ? receipt->version : QString();

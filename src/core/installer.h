@@ -37,6 +37,11 @@ public:
               QObject *parent = nullptr);
 
     bool isBusy() const { return m_busy; }
+    QString stagingDirectory() const { return m_stagingDirectory; }
+    void setStagingDirectory(const QString &directory) { m_stagingDirectory = directory; }
+    bool autoInstall() const { return m_autoInstall; }
+    void setAutoInstall(bool enabled) { m_autoInstall = enabled; }
+    QString lastSavedPath() const { return m_lastSavedPath; }
     // request must already be signed by the caller (e.g. OSS V1).
     void install(const InstallPlan &plan, const HttpRequest &request);
 
@@ -51,6 +56,8 @@ private:
     QString m_stagingDirectory;
     ReceiptStore m_receipts;
     bool m_busy = false;
+    bool m_autoInstall = true;
+    QString m_lastSavedPath;
 };
 
 }  // namespace vibe

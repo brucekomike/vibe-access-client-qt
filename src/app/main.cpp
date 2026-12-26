@@ -32,15 +32,23 @@ int main(int argc, char *argv[])
     const QCommandLineOption quitAfterOption(
         QStringLiteral("quit-after-install"),
         QStringLiteral("Exit with code 0 on success or 1 on failure after --install finishes."));
+    const QCommandLineOption localeOption(
+        QStringLiteral("locale"),
+        QStringLiteral("Override UI language for this launch (en or zh-CN)."),
+        QStringLiteral("lang"));
 
     parser.addOption(installOption);
     parser.addOption(bootstrapOption);
     parser.addOption(quitAfterOption);
+    parser.addOption(localeOption);
     parser.process(app);
 
     // Declared before the engine so it outlives QML objects that reference it.
     vibe::AppController controller;
 
+    if (parser.isSet(localeOption)) {
+        controller.locale()->setLanguage(parser.value(localeOption));
+    }
     if (parser.isSet(bootstrapOption)) {
         controller.setRuntimeBootstrapOverride(parser.value(bootstrapOption));
     }
@@ -50,6 +58,7 @@ int main(int argc, char *argv[])
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("app"), &controller);
+    engine.rootContext()->setContextProperty(QStringLiteral("i18n"), controller.locale());
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      []() { QCoreApplication::exit(-1); }, Qt::QueuedConnection);
     engine.loadFromModule(QStringLiteral("VibeAccess"), QStringLiteral("Main"));

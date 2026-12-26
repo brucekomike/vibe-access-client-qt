@@ -21,6 +21,9 @@ public:
         InstalledVersionRole,
         ActionRole,
         ProgressRole,
+        DownloadUrlRole,
+        SizeBytesRole,
+        PlatformRole,
     };
     Q_ENUM(Role)
 
@@ -42,6 +45,9 @@ private:
         QString channelVersion;
         QString installedVersion;
         QString action;  // install, update, none, unavailable
+        QString downloadUrl;
+        qint64 sizeBytes = 0;
+        QString platform;
     };
 
     QList<Row> m_rows;

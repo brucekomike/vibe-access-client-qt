@@ -5,6 +5,51 @@ import QtQuick.Layouts
 Page {
     background: Rectangle { color: window.bgColor }
 
+    RowLayout {
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: 16
+        spacing: 4
+
+        Button {
+            text: i18n.strings.langEn
+            onClicked: i18n.setLanguage("en")
+            background: Rectangle {
+                radius: 4
+                color: !i18n.isChinese ? app.brand.primary : "transparent"
+                border.color: window.isDark ? "#5A5A5E" : "#C7C7CC"
+                border.width: !i18n.isChinese ? 0 : 1
+            }
+            contentItem: Text {
+                text: parent.text
+                color: !i18n.isChinese ? window.fgColorOnPrimary : window.fgColor
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                leftPadding: 8
+                rightPadding: 8
+            }
+        }
+
+        Button {
+            text: i18n.strings.langZh
+            onClicked: i18n.setLanguage("zh-CN")
+            background: Rectangle {
+                radius: 4
+                color: i18n.isChinese ? app.brand.primary : "transparent"
+                border.color: window.isDark ? "#5A5A5E" : "#C7C7CC"
+                border.width: i18n.isChinese ? 0 : 1
+            }
+            contentItem: Text {
+                text: parent.text
+                color: i18n.isChinese ? window.fgColorOnPrimary : window.fgColor
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                leftPadding: 8
+                rightPadding: 8
+            }
+        }
+    }
+
     ColumnLayout {
         anchors.centerIn: parent
         width: Math.min(parent.width - 48, 380)
@@ -43,7 +88,7 @@ Page {
             id: oidcSignInButton
             Layout.fillWidth: true
             visible: Boolean(app.brand.oidcEnabled)
-            text: qsTr("Sign in with Casdoor (Browser)")
+            text: i18n.strings.btnSignInOidc
             enabled: !app.busy && app.accountConfigured
             onClicked: app.signInWithOidc()
             background: Rectangle {
@@ -64,7 +109,7 @@ Page {
             id: email
             Layout.fillWidth: true
             visible: !Boolean(app.brand.oidcEnabled)
-            placeholderText: qsTr("Email")
+            placeholderText: i18n.strings.placeholderEmail
             inputMethodHints: Qt.ImhEmailCharactersOnly
         }
 
@@ -72,7 +117,7 @@ Page {
             id: password
             Layout.fillWidth: true
             visible: !Boolean(app.brand.oidcEnabled)
-            placeholderText: qsTr("Password")
+            placeholderText: i18n.strings.placeholderPassword
             echoMode: TextInput.Password
             onAccepted: signInButton.clicked()
         }
@@ -81,7 +126,7 @@ Page {
             id: signInButton
             Layout.fillWidth: true
             visible: !Boolean(app.brand.oidcEnabled)
-            text: qsTr("Sign in")
+            text: i18n.strings.btnSignIn
             enabled: !app.busy && app.accountConfigured && email.text.length > 0 && password.text.length > 0
             onClicked: {
                 app.signIn(email.text, password.text)

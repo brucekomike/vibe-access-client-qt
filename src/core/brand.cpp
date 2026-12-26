@@ -119,6 +119,9 @@ std::optional<BrandDocument> BrandDocument::parse(const QByteArray &json, QStrin
     brand.supportUrl = urlField(support, "url");
     brand.supportEmail = stringField(support, "email");
 
+    const QJsonObject download = root.value(QLatin1StringView("download")).toObject();
+    brand.defaultMirrorUrl = urlField(download, "mirrorUrl");
+
     return brand;
 }
 
@@ -148,6 +151,7 @@ QVariantMap BrandDocument::toVariantMap() const
     map.insert(QStringLiteral("oidcEnabled"), !oidcIssuer.isEmpty() && !oidcClientId.isEmpty());
     map.insert(QStringLiteral("oidcIssuer"), oidcIssuer);
     map.insert(QStringLiteral("oidcClientId"), oidcClientId);
+    map.insert(QStringLiteral("defaultMirrorUrl"), defaultMirrorUrl);
     return map;
 }
 

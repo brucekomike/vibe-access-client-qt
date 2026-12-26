@@ -1,9 +1,11 @@
 #pragma once
 
 #include "accountclient.h"
+#include "applocale.h"
 #include "brand.h"
 #include "catalog.h"
 #include "catalogmodel.h"
+#include "downloadoptions.h"
 #include "http.h"
 #include "indexverifier.h"
 #include "installer.h"
@@ -30,7 +32,9 @@ class AppController : public QObject {
     Q_PROPERTY(bool accountConfigured READ accountConfigured NOTIFY brandChanged)
     Q_PROPERTY(bool requiresAuth READ requiresAuth NOTIFY brandChanged)
     Q_PROPERTY(QString bootstrapUrl READ bootstrapUrl NOTIFY settingsChanged)
+    Q_PROPERTY(QVariantMap downloadOptions READ downloadOptions NOTIFY downloadOptionsChanged)
     Q_PROPERTY(CatalogModel *catalog READ catalog CONSTANT)
+    Q_PROPERTY(AppLocale *locale READ locale CONSTANT)
 
 public:
     explicit AppController(QObject *parent = nullptr);
@@ -46,7 +50,9 @@ public:
     bool accountConfigured() const { return !m_account.baseUrl().isEmpty(); }
     bool requiresAuth() const { return m_brand.requiresAuth; }
     QString bootstrapUrl() const;
+    QVariantMap downloadOptions() const { return m_downloadOptions.toVariantMap(); }
     CatalogModel *catalog() const { return m_model; }
+    AppLocale *locale() { return &m_locale; }
 
     Q_INVOKABLE void signIn(const QString &email, const QString &password);
     Q_INVOKABLE void signInWithOidc();
@@ -54,6 +60,16 @@ public:
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void install(const QString &productId);
     Q_INVOKABLE void setBootstrapOverride(const QString &url);
+    Q_INVOKABLE bool saveDownloadOptions(const QString &downloadDir, const QString &mirrorMode,
+                                         const QString &customMirrorPrefix, bool autoInstall,
+                                         bool fallbackToBrowser);
+    Q_INVOKABLE void resetDownloadOptions();
+    Q_INVOKABLE void openDownloadInBrowser(const QString &productId);
+    Q_INVOKABLE void openUrlInBrowser(const QString &url);
+    Q_INVOKABLE void openDownloadDirectory();
+    Q_INVOKABLE QString resolveProductDownloadUrl(const QString &productId) const;
+    Q_INVOKABLE QString previewMirrorUrl(const QString &mirrorMode, const QString &customMirrorPrefix) const;
+    Q_INVOKABLE QString formatBytes(qint64 bytes) const;
 
     // Non-persistent runtime bootstrap URL override (used by --bootstrap CLI flag).
     void setRuntimeBootstrapOverride(const QString &url);
@@ -66,6 +82,8 @@ signals:
     void statusChanged();
     void brandChanged();
     void settingsChanged();
+    void downloadOptionsChanged();
+    void errorOccurred(const QString &message, const QString &fallbackUrl);
 
 private:
     void loadSession();
@@ -87,6 +105,9 @@ private:
     QString describeError(const ApiError &error) const;
     void setBusy(bool busy);
     void setStatus(const QString &text);
+    void setStatusKey(const QString &key, const QStringList &args = {});
+    void applyDownloadOptionsToInstaller();
+    QString rawDownloadUrlForProduct(const QString &productId) const;
     QString dataPath(const QString &relative) const;
 
     QtHttpTransport m_http;
@@ -98,6 +119,8 @@ private:
     Installer *m_installer = nullptr;
     QTimer m_timer;
     QSettings m_settings;
+    AppLocale m_locale;
+    DownloadOptions m_downloadOptions;
     QString m_dataDir;
 
     BrandDocument m_brand;
@@ -110,10 +133,13 @@ private:
     bool m_busy = false;
     bool m_refreshing = false;
     QString m_status;
+    QString m_statusKey;
+    QStringList m_statusArgs;
     QString m_runtimeBootstrapOverride;
     QString m_pendingInstallProductId;
     bool m_quitAfterPendingInstall = false;
     bool m_activeInstallFromCli = false;
+    QString m_activeDownloadUrl;
 };
 
 }  // namespace vibe

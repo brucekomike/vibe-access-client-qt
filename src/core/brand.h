@@ -44,6 +44,8 @@ struct BrandDocument {
     QString supportUrl;
     QString supportEmail;
 
+    QString defaultMirrorUrl;
+
     static BrandDocument defaults();
     static std::optional<BrandDocument> parse(const QByteArray &json, QString *error = nullptr);
     QVariantMap toVariantMap() const;

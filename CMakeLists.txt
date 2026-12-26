@@ -19,6 +19,8 @@ add_library(vibe_core STATIC
     src/core/semver.cpp
     src/core/brand.cpp
     src/core/catalog.cpp
+    src/core/downloadoptions.cpp
+    src/core/applocale.cpp
     src/core/http.cpp
     src/core/accountclient.cpp
     src/core/indexverifier.cpp
@@ -64,6 +66,7 @@ qt_add_qml_module(vibe-access
         src/app/qml/SignInPage.qml
         src/app/qml/CatalogPage.qml
         src/app/qml/SettingsPage.qml
+        src/app/qml/DownloadOptionsDialog.qml
 )
 
 set_target_properties(vibe-access PROPERTIES
@@ -71,7 +74,7 @@ set_target_properties(vibe-access PROPERTIES
     WIN32_EXECUTABLE TRUE)
 
 enable_testing()
-foreach(name IN ITEMS semver brand catalog ed25519 oss installer)
+foreach(name IN ITEMS semver brand catalog ed25519 oss installer downloadoptions applocale)
     qt_add_executable(vibe_test_${name} tests/test_${name}.cpp)
     target_link_libraries(vibe_test_${name} PRIVATE vibe_core Qt6::Test)
     add_test(NAME ${name} COMMAND vibe_test_${name})

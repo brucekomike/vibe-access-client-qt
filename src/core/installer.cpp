@@ -176,14 +176,26 @@ void Installer::install(const InstallPlan &plan, const HttpRequest &request)
         emit finished(plan.productId, false, QStringLiteral("another install is in progress"));
         return;
     }
-    if (!isSupportedPlan(plan)) {
+    if (m_autoInstall && !isSupportedPlan(plan)) {
         emit finished(plan.productId, false, QStringLiteral("installer type is not supported on this platform"));
         return;
     }
 
     QDir().mkpath(m_stagingDirectory);
-    const QString path = QDir(m_stagingDirectory).filePath(
-        plan.productId + QLatin1Char('-') + plan.version + QLatin1Char('-') + plan.platform + QStringLiteral(".download"));
+    QString fileName;
+    if (!m_autoInstall) {
+        const QString urlFileName = QFileInfo(request.url.path()).fileName();
+        if (!urlFileName.isEmpty()) {
+            fileName = urlFileName;
+        } else {
+            const QString ext = plan.kind.isEmpty() ? QStringLiteral("download") : plan.kind;
+            fileName = plan.productId + QLatin1Char('-') + plan.version + QLatin1Char('-') + plan.platform + QLatin1Char('.') + ext;
+        }
+    } else {
+        fileName = plan.productId + QLatin1Char('-') + plan.version + QLatin1Char('-') + plan.platform + QStringLiteral(".download");
+    }
+    const QString path = QDir(m_stagingDirectory).filePath(fileName);
+    m_lastSavedPath.clear();
 
     m_busy = true;
     m_transport->download(
@@ -206,6 +218,12 @@ void Installer::handleDownloaded(const InstallPlan &plan, const QString &path, c
     }
     if (const QString error = verifyArtifactFile(path, plan.size, plan.sha256); !error.isEmpty()) {
         fail(error);
+        return;
+    }
+    if (!m_autoInstall) {
+        m_lastSavedPath = path;
+        m_busy = false;
+        emit finished(plan.productId, true, QString());
         return;
     }
     if (const QString error = installPackage(plan, path); !error.isEmpty()) {
