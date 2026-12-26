@@ -1,5 +1,6 @@
 #include "catalogmodel.h"
 
+#include "installer.h"
 #include "semver.h"
 
 namespace vibe {
@@ -58,7 +59,15 @@ void CatalogModel::rebuild(const CatalogDoc &catalog, const QString &channel, co
 
         const auto channelIt = product.channels.constFind(channel);
         const bool hasChannel = channelIt != product.channels.constEnd();
-        const bool hasArtifact = hasChannel && channelIt->artifacts.contains(platform);
+        bool hasArtifact = false;
+        if (hasChannel) {
+            for (const QString &candidate : candidatePlatformKeys(platform)) {
+                if (channelIt->artifacts.contains(candidate)) {
+                    hasArtifact = true;
+                    break;
+                }
+            }
+        }
         row.channelVersion = hasChannel ? channelIt->version : QString();
 
         const auto receipt = receipts.load(product.id);

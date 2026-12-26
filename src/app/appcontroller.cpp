@@ -575,9 +575,18 @@ void AppController::install(const QString &productId)
         setStatus(tr("Product not found"));
         return;
     }
-    const QString platform = currentPlatformKey();
+    const QString hostPlatform = currentPlatformKey();
     const auto channelIt = product->channels.constFind(kChannel);
-    if (channelIt == product->channels.constEnd() || !channelIt->artifacts.contains(platform)) {
+    QString platform;
+    if (channelIt != product->channels.constEnd()) {
+        for (const QString &candidate : candidatePlatformKeys(hostPlatform)) {
+            if (channelIt->artifacts.contains(candidate)) {
+                platform = candidate;
+                break;
+            }
+        }
+    }
+    if (platform.isEmpty()) {
         setStatus(tr("No build for this platform"));
         return;
     }

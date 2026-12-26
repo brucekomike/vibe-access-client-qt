@@ -5,6 +5,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QStringList>
 
 namespace vibe {
 
@@ -22,6 +23,7 @@ struct InstallPlan {
 };
 
 QString currentPlatformKey();
+QStringList candidatePlatformKeys(const QString &platform);
 
 // Returns an empty string when size and SHA-256 match, otherwise a user-safe error.
 QString verifyArtifactFile(const QString &path, qint64 expectedSize, const QString &expectedSha256);

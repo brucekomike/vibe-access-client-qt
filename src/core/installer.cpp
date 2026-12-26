@@ -128,6 +128,18 @@ QString currentPlatformKey()
     return osPrefix() + QLatin1Char('-') + platformArch();
 }
 
+QStringList candidatePlatformKeys(const QString &platform)
+{
+    if (platform == QLatin1StringView("darwin-arm64")) {
+        return {QStringLiteral("darwin-arm64"), QStringLiteral("darwin-universal")};
+    }
+    if (platform == QLatin1StringView("darwin-x64")) {
+        return {QStringLiteral("darwin-x64"), QStringLiteral("darwin-x86_64"),
+                QStringLiteral("darwin-x86"), QStringLiteral("darwin-universal")};
+    }
+    return {platform};
+}
+
 QString verifyArtifactFile(const QString &path, qint64 expectedSize, const QString &expectedSha256)
 {
     const QFileInfo info(path);

@@ -156,6 +156,17 @@ private slots:
         QCOMPARE(loaded->sha256, receipt.sha256);
         QVERIFY(!store.load(QStringLiteral("../escape")).has_value());
     }
+
+    void candidatePlatformKeysFallback()
+    {
+        QCOMPARE(candidatePlatformKeys(QStringLiteral("darwin-arm64")),
+                 (QStringList{QStringLiteral("darwin-arm64"), QStringLiteral("darwin-universal")}));
+        QCOMPARE(candidatePlatformKeys(QStringLiteral("darwin-x64")),
+                 (QStringList{QStringLiteral("darwin-x64"), QStringLiteral("darwin-x86_64"),
+                              QStringLiteral("darwin-x86"), QStringLiteral("darwin-universal")}));
+        QCOMPARE(candidatePlatformKeys(QStringLiteral("linux-x64")),
+                 (QStringList{QStringLiteral("linux-x64")}));
+    }
 };
 
 QTEST_APPLESS_MAIN(InstallerTest)
