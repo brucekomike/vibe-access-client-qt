@@ -18,6 +18,7 @@ struct InstallPlan {
     QString installType;
     QString installName;
     QString productCode;
+    QStringList installArgs;
     QString sha256;
     qint64 size = 0;
 };

@@ -48,6 +48,16 @@ private slots:
         QVERIFY(isValidHexColor(defaults.colors.primary));
         QVERIFY(!defaults.name.isEmpty());
     }
+
+    void parsesDocumentWithUtf8Bom()
+    {
+        QByteArray withBom("\xEF\xBB\xBF");
+        withBom.append(kBrandFullJson);
+        QString error;
+        const auto brand = BrandDocument::parse(withBom, &error);
+        QVERIFY2(brand.has_value(), qPrintable(error));
+        QCOMPARE(brand->name, QStringLiteral("Example Software Center"));
+    }
 };
 
 QTEST_APPLESS_MAIN(BrandTest)

@@ -84,14 +84,16 @@ QString installPackage(const InstallPlan &plan, const QString &path)
 #elif defined(Q_OS_WIN)
     if (plan.kind == QLatin1StringView("zip") && plan.installType == QLatin1StringView("archive")) {
         const QString destination = QDir::homePath() + QStringLiteral("/AppData/Local/VibeAccess/") + plan.productId;
-        QDir().mkpath(destination);
+        if (!QDir().mkpath(destination)) {
+            return QStringLiteral("cannot create install directory");
+        }
         return runProcess(QStringLiteral("tar.exe"),
                           {QStringLiteral("-xf"), QDir::toNativeSeparators(path),
                            QStringLiteral("-C"), QDir::toNativeSeparators(destination)},
                           {0});
     }
     if (plan.kind == QLatin1StringView("exe") && plan.installType == QLatin1StringView("exe-silent")) {
-        return runProcess(QDir::toNativeSeparators(path), {}, {0, 3010});
+        return runProcess(QDir::toNativeSeparators(path), plan.installArgs, {0, 3010});
     }
     // Per-user install where the package supports it. 3010 means success with a pending reboot.
     return runProcess(QStringLiteral("msiexec"),

@@ -28,6 +28,12 @@ ArtifactInfo parseArtifact(const QJsonObject &object, bool *valid)
     artifact.installType = stringValue(install, "type");
     artifact.installName = stringValue(install, "name");
     artifact.productCode = stringValue(install, "productCode");
+    const QJsonArray installArgs = install.value(QLatin1StringView("args")).toArray();
+    for (const QJsonValue &argVal : installArgs) {
+        if (argVal.isString()) {
+            artifact.installArgs.append(argVal.toString());
+        }
+    }
 
     const QJsonArray sources = object.value(QLatin1StringView("sources")).toArray();
     for (const QJsonValue &srcVal : sources) {

@@ -6,11 +6,11 @@ Implements protocol.md sections 1-9 from `vibe-access-docs/protocol.md`.
 ## Build status
 
 - **macOS arm64, Qt 6.12.0 (Homebrew), AppleClang, OpenSSL 4.1: builds and tests pass.**
-- Compiles and links: `vibe_core`, `vibe-access` (QML module `VibeAccess`), 6 test executables.
-- `ctest`: 6/6 pass (semver, brand, catalog, ed25519, oss, installer).
+- **Windows x64, Qt 6.8.3 (msvc2022_64), MSVC 2022 BuildTools (14.44), OpenSSL 3.0.16: builds and tests pass.**
+- Compiles and links: `vibe_core`, `vibe-access` (QML module `VibeAccess`), 8 test executables.
+- `ctest`: 8/8 pass (semver, brand, catalog, ed25519, oss, installer, downloadoptions, applocale). On Windows, CMake prepends Qt and OpenSSL `bin/` directories to `PATH` for tests via `ENVIRONMENT_MODIFICATION`.
 - The app was launched offscreen (`QT_QPA_PLATFORM=offscreen`) for 6 s with no QML warnings.
-- **UNVERIFIED:** Windows (`msiexec`, Credential Manager, `Advapi32`) and Linux (libsecret, `tar`) paths
-  are written but have not been compiled. The macOS Keychain path is compiled but has not run against a real Keychain.
+- **UNVERIFIED:** Linux (libsecret, `tar`) path is written but has not been compiled. The macOS Keychain path is compiled but has not run against a real Keychain.
 - **UNVERIFIED:** Interactive UI behavior and end-to-end sign-in, index, and install against a live account service.
 
 ## Layout

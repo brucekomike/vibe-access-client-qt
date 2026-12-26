@@ -625,6 +625,7 @@ void AppController::install(const QString &productId)
         plan.installType = artifact.installType;
         plan.installName = artifact.installName;
         plan.productCode = artifact.productCode;
+        plan.installArgs = artifact.installArgs;
         plan.sha256 = artifact.sha256;
         plan.size = artifact.size;
 
@@ -674,6 +675,7 @@ void AppController::install(const QString &productId)
         plan.installType = artifact.installType;
         plan.installName = artifact.installName;
         plan.productCode = artifact.productCode;
+        plan.installArgs = artifact.installArgs;
         plan.sha256 = artifact.sha256;
         plan.size = artifact.size;
 

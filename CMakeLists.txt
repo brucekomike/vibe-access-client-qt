@@ -55,7 +55,7 @@ target_compile_definitions(vibe-access PRIVATE
 target_link_libraries(vibe-access PRIVATE
     vibe_core Qt6::Gui Qt6::Quick Qt6::QuickControls2)
 
-qt_add_resources(vibe-access vibe_resources FILES resources/logo.svg PREFIX /)
+qt_add_resources(vibe-access vibe_resources BASE resources FILES resources/logo.svg PREFIX /)
 
 qt_policy(SET QTP0004 NEW)
 qt_add_qml_module(vibe-access
@@ -74,10 +74,30 @@ set_target_properties(vibe-access PROPERTIES
     WIN32_EXECUTABLE TRUE)
 
 enable_testing()
+set(_vibe_test_env_mod "")
+if(WIN32)
+    get_target_property(_qt_core_dll Qt6::Core IMPORTED_LOCATION_RELEASE)
+    if(NOT _qt_core_dll)
+        get_target_property(_qt_core_dll Qt6::Core IMPORTED_LOCATION)
+    endif()
+    if(_qt_core_dll)
+        get_filename_component(_qt_bin_dir "${_qt_core_dll}" DIRECTORY)
+        list(APPEND _vibe_test_env_mod "PATH=path_list_prepend:${_qt_bin_dir}")
+    endif()
+    if(OPENSSL_INCLUDE_DIR)
+        get_filename_component(_openssl_root "${OPENSSL_INCLUDE_DIR}" DIRECTORY)
+        if(EXISTS "${_openssl_root}/bin")
+            list(APPEND _vibe_test_env_mod "PATH=path_list_prepend:${_openssl_root}/bin")
+        endif()
+    endif()
+endif()
 foreach(name IN ITEMS semver brand catalog ed25519 oss installer downloadoptions applocale)
     qt_add_executable(vibe_test_${name} tests/test_${name}.cpp)
     target_link_libraries(vibe_test_${name} PRIVATE vibe_core Qt6::Test)
     add_test(NAME ${name} COMMAND vibe_test_${name})
+    if(_vibe_test_env_mod)
+        set_tests_properties(${name} PROPERTIES ENVIRONMENT_MODIFICATION "${_vibe_test_env_mod}")
+    endif()
 endforeach()
 
 install(TARGETS vibe-access
