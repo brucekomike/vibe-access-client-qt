@@ -49,8 +49,12 @@ BrandDocument BrandDocument::defaults()
 
 std::optional<BrandDocument> BrandDocument::parse(const QByteArray &json, QString *error)
 {
+    QByteArray payload = json;
+    if (payload.startsWith("\xEF\xBB\xBF")) {
+        payload.remove(0, 3);
+    }
     QJsonParseError parseError;
-    const QJsonDocument doc = QJsonDocument::fromJson(json, &parseError);
+    const QJsonDocument doc = QJsonDocument::fromJson(payload, &parseError);
     if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
         if (error) {
             *error = QStringLiteral("brand document is not a JSON object");

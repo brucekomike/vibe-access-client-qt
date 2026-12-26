@@ -1,5 +1,6 @@
 #include "appcontroller.h"
 
+#include "downloadwatcher.h"
 #include "ossv1.h"
 
 #include <QCoreApplication>
@@ -230,6 +231,9 @@ void AppController::finishRefresh()
 {
     m_refreshing = false;
     maybeRunPendingInstall();
+    if (!m_installer->isBusy()) {
+        scanWatchFolder();
+    }
 }
 
 void AppController::refreshIndex()
@@ -625,6 +629,7 @@ void AppController::install(const QString &productId)
         plan.installType = artifact.installType;
         plan.installName = artifact.installName;
         plan.productCode = artifact.productCode;
+        plan.installArgs = artifact.installArgs;
         plan.sha256 = artifact.sha256;
         plan.size = artifact.size;
 
@@ -674,6 +679,7 @@ void AppController::install(const QString &productId)
         plan.installType = artifact.installType;
         plan.installName = artifact.installName;
         plan.productCode = artifact.productCode;
+        plan.installArgs = artifact.installArgs;
         plan.sha256 = artifact.sha256;
         plan.size = artifact.size;
 
@@ -720,7 +726,7 @@ void AppController::setBootstrapOverride(const QString &url)
 
 bool AppController::saveDownloadOptions(const QString &downloadDir, const QString &mirrorMode,
                                         const QString &customMirrorPrefix, bool autoInstall,
-                                        bool fallbackToBrowser)
+                                        bool fallbackToBrowser, const QString &watchDir)
 {
     const QString mode = mirrorMode.trimmed().toLower();
     if (mode == QLatin1StringView("custom") && !customMirrorPrefix.trimmed().isEmpty()
@@ -730,6 +736,7 @@ bool AppController::saveDownloadOptions(const QString &downloadDir, const QStrin
     }
     DownloadOptions opts;
     opts.downloadDir = downloadDir.trimmed().isEmpty() ? defaultDownloadDirectory() : downloadDir.trimmed();
+    opts.watchDir = watchDir.trimmed().isEmpty() ? defaultWatchDirectory() : watchDir.trimmed();
     opts.mirrorMode = supportedMirrorModes().contains(mode) ? mode : QStringLiteral("direct");
     opts.customMirrorPrefix = customMirrorPrefix.trimmed();
     opts.autoInstall = autoInstall;
@@ -778,6 +785,68 @@ void AppController::openDownloadDirectory()
         : m_downloadOptions.downloadDir.trimmed();
     QDir().mkpath(dir);
     QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
+}
+
+void AppController::openWatchDirectory()
+{
+    const QString dir = m_downloadOptions.watchDir.trimmed().isEmpty()
+        ? defaultWatchDirectory()
+        : m_downloadOptions.watchDir.trimmed();
+    QDir().mkpath(dir);
+    QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
+}
+
+void AppController::scanWatchFolder()
+{
+    if (m_catalog.products.isEmpty()) {
+        return;
+    }
+    const QString watchDir = m_downloadOptions.watchDir.trimmed().isEmpty()
+        ? defaultWatchDirectory()
+        : m_downloadOptions.watchDir.trimmed();
+    const QString storageDir = m_downloadOptions.downloadDir.trimmed().isEmpty()
+        ? defaultDownloadDirectory()
+        : m_downloadOptions.downloadDir.trimmed();
+
+    const WatchScanResult result = scanAndMoveDownloads(m_catalog, kChannel, currentPlatformKey(), watchDir, storageDir);
+    if (result.detected.isEmpty()) {
+        return;
+    }
+
+    rebuildCatalog();
+
+    // Auto-launch installer for the first newly detected item whose exact version is not yet installed.
+    if (m_downloadOptions.autoInstall && !m_installer->isBusy()) {
+        for (const DetectedDownload &item : result.detected) {
+            const auto existing = m_receipts.load(item.productId);
+            if (existing && existing->version == item.version) {
+                setStatusKey(QStringLiteral("statusDetectedSkipInstalled"), {item.productName, item.version});
+                continue;
+            }
+            InstallPlan plan;
+            plan.productId = item.productId;
+            plan.version = item.version;
+            plan.channel = item.channel;
+            plan.platform = item.platform;
+            plan.kind = item.artifact.kind;
+            plan.installType = item.artifact.installType;
+            plan.installName = item.artifact.installName;
+            plan.productCode = item.artifact.productCode;
+            plan.installArgs = item.artifact.installArgs;
+            plan.sha256 = item.artifact.sha256;
+            plan.size = item.artifact.size;
+
+            applyDownloadOptionsToInstaller();
+            m_activeDownloadUrl = resolveProductDownloadUrl(item.productId);
+            setBusy(true);
+            setStatusKey(QStringLiteral("statusDetectedAndInstalling"), {item.productName});
+            m_model->setProgress(item.productId, 1.0);
+            m_installer->installLocalFile(plan, item.storedPath);
+            return;
+        }
+    }
+
+    setStatusKey(QStringLiteral("statusDetectedMoved"), {result.detected.first().productName});
 }
 
 QString AppController::rawDownloadUrlForProduct(const QString &productId) const

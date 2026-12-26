@@ -47,7 +47,7 @@ private slots:
         QCOMPARE(spy.count(), 1);
         QCOMPARE(locale.language(), QStringLiteral("zh-CN"));
         QCOMPARE(locale.isChinese(), true);
-        QCOMPARE(locale.t(QStringLiteral("btnDownloadOptions")), QStringLiteral("下载选项"));
+        QCOMPARE(locale.t(QStringLiteral("btnDownloadOptions")), QStringLiteral("下载设置"));
         QCOMPARE(locale.strings().value(QStringLiteral("btnInstall")).toString(), QStringLiteral("安装"));
         settings.sync();
 
@@ -55,7 +55,7 @@ private slots:
         QSettings reloadedSettings(iniPath, QSettings::IniFormat);
         AppLocale reloaded(&reloadedSettings);
         QCOMPARE(reloaded.language(), QStringLiteral("zh-CN"));
-        QCOMPARE(reloaded.t(QStringLiteral("btnBrowser")), QStringLiteral("浏览器下载"));
+        QCOMPARE(reloaded.t(QStringLiteral("btnBrowser")), QStringLiteral("网页下载"));
 
         reloaded.toggle();
         QCOMPARE(reloaded.language(), QStringLiteral("en"));

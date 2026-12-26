@@ -5,6 +5,7 @@
 #include <QList>
 #include <QMap>
 #include <QString>
+#include <QStringList>
 
 #include <optional>
 
@@ -19,6 +20,7 @@ struct ArtifactInfo {
     QString installType;
     QString installName;
     QString productCode;
+    QStringList installArgs;
 };
 
 struct ChannelInfo {

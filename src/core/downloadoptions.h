@@ -9,6 +9,7 @@ namespace vibe {
 
 struct DownloadOptions {
     QString downloadDir;
+    QString watchDir;
     QString mirrorMode = QStringLiteral("direct");  // direct | ghproxy.net | gh-proxy.com | custom
     QString customMirrorPrefix;
     bool autoInstall = true;
@@ -18,6 +19,7 @@ struct DownloadOptions {
 };
 
 QString defaultDownloadDirectory();
+QString defaultWatchDirectory();
 QStringList supportedMirrorModes();
 QString mirrorPrefixForMode(const QString &mode, const QString &customPrefix = QString());
 bool isValidMirrorPrefix(const QString &prefix);

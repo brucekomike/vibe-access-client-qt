@@ -11,6 +11,7 @@ namespace vibe {
 namespace {
 
 const QString kDownloadDirKey = QStringLiteral("download/dir");
+const QString kWatchDirKey = QStringLiteral("download/watchDir");
 const QString kMirrorModeKey = QStringLiteral("download/mirrorMode");
 const QString kCustomMirrorKey = QStringLiteral("download/customMirrorPrefix");
 const QString kAutoInstallKey = QStringLiteral("download/autoInstall");
@@ -45,8 +46,10 @@ QVariantMap DownloadOptions::toVariantMap() const
 {
     QVariantMap map;
     const QString effectiveDir = downloadDir.trimmed().isEmpty() ? defaultDownloadDirectory() : downloadDir.trimmed();
+    const QString effectiveWatchDir = watchDir.trimmed().isEmpty() ? defaultWatchDirectory() : watchDir.trimmed();
     const QString prefix = mirrorPrefixForMode(mirrorMode, customMirrorPrefix);
     map.insert(QStringLiteral("downloadDir"), effectiveDir);
+    map.insert(QStringLiteral("watchDir"), effectiveWatchDir);
     map.insert(QStringLiteral("mirrorMode"), mirrorMode);
     map.insert(QStringLiteral("customMirrorPrefix"), customMirrorPrefix);
     map.insert(QStringLiteral("mirrorPrefix"), prefix);
@@ -63,6 +66,11 @@ QString defaultDownloadDirectory()
     }
     const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     return QDir(appData).filePath(QStringLiteral("downloads"));
+}
+
+QString defaultWatchDirectory()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
 }
 
 QStringList supportedMirrorModes()
@@ -128,6 +136,10 @@ DownloadOptions loadDownloadOptions(const QSettings &settings)
     if (opts.downloadDir.isEmpty()) {
         opts.downloadDir = defaultDownloadDirectory();
     }
+    opts.watchDir = settings.value(kWatchDirKey, defaultWatchDirectory()).toString().trimmed();
+    if (opts.watchDir.isEmpty()) {
+        opts.watchDir = defaultWatchDirectory();
+    }
     const QString mode = settings.value(kMirrorModeKey, QStringLiteral("direct")).toString().trimmed().toLower();
     opts.mirrorMode = supportedMirrorModes().contains(mode) ? mode : QStringLiteral("direct");
     opts.customMirrorPrefix = settings.value(kCustomMirrorKey).toString().trimmed();
@@ -144,7 +156,11 @@ void saveDownloadOptions(QSettings &settings, const DownloadOptions &options)
     const QString mode = supportedMirrorModes().contains(options.mirrorMode.trimmed().toLower())
         ? options.mirrorMode.trimmed().toLower()
         : QStringLiteral("direct");
+    const QString watch = options.watchDir.trimmed().isEmpty()
+        ? defaultWatchDirectory()
+        : options.watchDir.trimmed();
     settings.setValue(kDownloadDirKey, dir);
+    settings.setValue(kWatchDirKey, watch);
     settings.setValue(kMirrorModeKey, mode);
     settings.setValue(kCustomMirrorKey, options.customMirrorPrefix.trimmed());
     settings.setValue(kAutoInstallKey, options.autoInstall);
@@ -154,6 +170,7 @@ void saveDownloadOptions(QSettings &settings, const DownloadOptions &options)
 void resetDownloadOptions(QSettings &settings)
 {
     settings.remove(kDownloadDirKey);
+    settings.remove(kWatchDirKey);
     settings.remove(kMirrorModeKey);
     settings.remove(kCustomMirrorKey);
     settings.remove(kAutoInstallKey);

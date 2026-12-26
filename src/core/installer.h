@@ -18,6 +18,7 @@ struct InstallPlan {
     QString installType;
     QString installName;
     QString productCode;
+    QStringList installArgs;
     QString sha256;
     qint64 size = 0;
 };
@@ -44,6 +45,8 @@ public:
     QString lastSavedPath() const { return m_lastSavedPath; }
     // request must already be signed by the caller (e.g. OSS V1).
     void install(const InstallPlan &plan, const HttpRequest &request);
+    // Verifies and installs an already-downloaded local file without deleting it afterward.
+    void installLocalFile(const InstallPlan &plan, const QString &localPath);
 
 signals:
     void progress(const QString &productId, qint64 received, qint64 total);

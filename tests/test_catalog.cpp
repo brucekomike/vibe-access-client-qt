@@ -70,6 +70,27 @@ private slots:
         QVERIFY2(catalog.has_value(), qPrintable(error));
         QVERIFY(catalog->findProduct(QStringLiteral("com.example.editor")) != nullptr);
     }
+
+    void parsesInstallArgs()
+    {
+        const QByteArray json =
+            QStringLiteral(
+                "{\"schemaVersion\":1,\"products\":[{\"id\":\"com.example.winapp\",\"name\":\"WinApp\","
+                "\"channels\":{\"stable\":{\"version\":\"2.0.0\",\"artifacts\":{\"windows-x64\":{"
+                "\"size\":1234,\"sha256\":\"%1\",\"kind\":\"exe\","
+                "\"install\":{\"type\":\"exe-silent\",\"args\":[\"/VERYSILENT\",\"/NORESTART\"]},"
+                "\"sources\":[{\"kind\":\"direct\",\"url\":\"https://example.com/setup.exe\"}]}}}}}]}")
+                .arg(QLatin1StringView(kSha))
+                .toUtf8();
+        QString error;
+        const auto catalog = parseCatalog(json, &error);
+        QVERIFY2(catalog.has_value(), qPrintable(error));
+        const ArtifactInfo artifact = catalog->findProduct(QStringLiteral("com.example.winapp"))
+                                          ->channels.value(QStringLiteral("stable"))
+                                          .artifacts.value(QStringLiteral("windows-x64"));
+        QCOMPARE(artifact.installType, QStringLiteral("exe-silent"));
+        QCOMPARE(artifact.installArgs, (QStringList{QStringLiteral("/VERYSILENT"), QStringLiteral("/NORESTART")}));
+    }
 };
 
 QTEST_APPLESS_MAIN(CatalogTest)

@@ -6,11 +6,11 @@ Implements protocol.md sections 1-9 from `vibe-access-docs/protocol.md`.
 ## Build status
 
 - **macOS arm64, Qt 6.12.0 (Homebrew), AppleClang, OpenSSL 4.1: builds and tests pass.**
-- Compiles and links: `vibe_core`, `vibe-access` (QML module `VibeAccess`), 6 test executables.
-- `ctest`: 6/6 pass (semver, brand, catalog, ed25519, oss, installer).
+- **Windows x64, Qt 6.8.3 (msvc2022_64), MSVC 2022 BuildTools (14.44), OpenSSL 3.0.16: builds and tests pass.**
+- Compiles and links: `vibe_core`, `vibe-access` (QML module `VibeAccess`), 8 test executables.
+- `ctest`: 8/8 pass (semver, brand, catalog, ed25519, oss, installer, downloadoptions, applocale). On Windows, CMake prepends Qt and OpenSSL `bin/` directories to `PATH` for tests via `ENVIRONMENT_MODIFICATION`.
 - The app was launched offscreen (`QT_QPA_PLATFORM=offscreen`) for 6 s with no QML warnings.
-- **UNVERIFIED:** Windows (`msiexec`, Credential Manager, `Advapi32`) and Linux (libsecret, `tar`) paths
-  are written but have not been compiled. The macOS Keychain path is compiled but has not run against a real Keychain.
+- **UNVERIFIED:** Linux (libsecret, `tar`) path is written but has not been compiled. The macOS Keychain path is compiled but has not run against a real Keychain.
 - **UNVERIFIED:** Interactive UI behavior and end-to-end sign-in, index, and install against a live account service.
 
 ## Layout
@@ -50,6 +50,26 @@ At runtime, the URL is taken from the user override (QSettings `bootstrapOverrid
 
 Linux needs `libsecret-1-dev` (pkg-config `libsecret-1`). Packaging: use `windeployqt`,
 `macdeployqt`, or `linuxdeploy` on the install tree; the CMake install rules only place the binary.
+
+### Windows self-contained packaging
+
+End users do not need Qt, OpenSSL, or the VC++ Redistributable installed:
+
+```powershell
+# 1. Assemble self-contained dist-windows/ (Qt 6 + QML + OpenSSL 3 + VC143 CRT)
+.\packaging\windows\deploy-bundle.ps1
+
+# 2. Build both standard (system/per-user) and portable (no registry/shortcuts) installers
+.\packaging\windows\build-installer.ps1 -Mode both -AppName "Qing Access" -AppPublisher "Qing Audio" -AppURL "https://github.com/Qing-Audio"
+
+# 3. Build single-file installation-free monolithic launcher EXE
+.\packaging\windows\build-portable-exe.ps1 -AppName "Qing Access" -AppPublisher "Qing Audio" -AppURL "https://github.com/Qing-Audio"
+```
+
+Outputs in `dist-installer/`:
+- `*-Setup.exe` — standard installer (`Program Files` or per-user, Start Menu & uninstaller).
+- `*-Portable-Setup.exe` — custom-folder portable installer (no registry uninstall key or shortcuts).
+- `*-Portable.exe` — single-file installation-free launcher (LZMA2-compressed bundle cached per version under `%LOCALAPPDATA%`).
 
 ## Security notes
 

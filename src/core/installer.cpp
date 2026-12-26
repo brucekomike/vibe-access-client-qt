@@ -84,14 +84,16 @@ QString installPackage(const InstallPlan &plan, const QString &path)
 #elif defined(Q_OS_WIN)
     if (plan.kind == QLatin1StringView("zip") && plan.installType == QLatin1StringView("archive")) {
         const QString destination = QDir::homePath() + QStringLiteral("/AppData/Local/VibeAccess/") + plan.productId;
-        QDir().mkpath(destination);
+        if (!QDir().mkpath(destination)) {
+            return QStringLiteral("cannot create install directory");
+        }
         return runProcess(QStringLiteral("tar.exe"),
                           {QStringLiteral("-xf"), QDir::toNativeSeparators(path),
                            QStringLiteral("-C"), QDir::toNativeSeparators(destination)},
                           {0});
     }
     if (plan.kind == QLatin1StringView("exe") && plan.installType == QLatin1StringView("exe-silent")) {
-        return runProcess(QDir::toNativeSeparators(path), {}, {0, 3010});
+        return runProcess(QDir::toNativeSeparators(path), plan.installArgs, {0, 3010});
     }
     // Per-user install where the package supports it. 3010 means success with a pending reboot.
     return runProcess(QStringLiteral("msiexec"),
@@ -231,6 +233,46 @@ void Installer::handleDownloaded(const InstallPlan &plan, const QString &path, c
         return;
     }
     QFile::remove(path);
+
+    Receipt receipt;
+    receipt.productId = plan.productId;
+    receipt.version = plan.version;
+    receipt.channel = plan.channel;
+    receipt.platform = plan.platform;
+    receipt.sha256 = plan.sha256;
+    receipt.installedAt = QDateTime::currentDateTimeUtc();
+    QString receiptError;
+    m_busy = false;
+    if (!m_receipts.save(receipt, &receiptError)) {
+        emit finished(plan.productId, false, QStringLiteral("installed, but the receipt could not be saved"));
+        return;
+    }
+    emit finished(plan.productId, true, QString());
+}
+
+void Installer::installLocalFile(const InstallPlan &plan, const QString &localPath)
+{
+    if (m_busy) {
+        emit finished(plan.productId, false, QStringLiteral("another install is in progress"));
+        return;
+    }
+    if (!isSupportedPlan(plan)) {
+        emit finished(plan.productId, false, QStringLiteral("installer type is not supported on this platform"));
+        return;
+    }
+
+    m_busy = true;
+    m_lastSavedPath = localPath;
+    if (const QString error = verifyArtifactFile(localPath, plan.size, plan.sha256); !error.isEmpty()) {
+        m_busy = false;
+        emit finished(plan.productId, false, error);
+        return;
+    }
+    if (const QString error = installPackage(plan, localPath); !error.isEmpty()) {
+        m_busy = false;
+        emit finished(plan.productId, false, error);
+        return;
+    }
 
     Receipt receipt;
     receipt.productId = plan.productId;
