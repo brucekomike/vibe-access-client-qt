@@ -55,6 +55,11 @@ public:
     Q_INVOKABLE void install(const QString &productId);
     Q_INVOKABLE void setBootstrapOverride(const QString &url);
 
+    // Non-persistent runtime bootstrap URL override (used by --bootstrap CLI flag).
+    void setRuntimeBootstrapOverride(const QString &url);
+    // Queues a product install once brand + catalog finish loading and auth allows it.
+    void queueInstall(const QString &productId, bool quitAfterInstall = false);
+
 signals:
     void sessionChanged();
     void busyChanged();
@@ -77,6 +82,7 @@ private:
     void loadCachedCatalog();
     bool applyIndex(const IndexResponse &response);
     void rebuildCatalog();
+    void maybeRunPendingInstall();
     void handleApiError(const ApiError &error);
     QString describeError(const ApiError &error) const;
     void setBusy(bool busy);
@@ -104,6 +110,10 @@ private:
     bool m_busy = false;
     bool m_refreshing = false;
     QString m_status;
+    QString m_runtimeBootstrapOverride;
+    QString m_pendingInstallProductId;
+    bool m_quitAfterPendingInstall = false;
+    bool m_activeInstallFromCli = false;
 };
 
 }  // namespace vibe

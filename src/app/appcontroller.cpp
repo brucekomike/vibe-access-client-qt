@@ -79,6 +79,10 @@ AppController::AppController(QObject *parent)
                     setStatus(error);
                 }
                 rebuildCatalog();
+                if (m_activeInstallFromCli) {
+                    m_activeInstallFromCli = false;
+                    QCoreApplication::exit(ok ? 0 : 1);
+                }
             });
 
     m_timer.setInterval(kRefreshIntervalMs);
@@ -96,6 +100,9 @@ void AppController::start()
 
 QString AppController::bootstrapUrl() const
 {
+    if (!m_runtimeBootstrapOverride.isEmpty()) {
+        return m_runtimeBootstrapOverride;
+    }
     const QString override = m_settings.value(kBootstrapSetting).toString();
     if (!override.isEmpty()) {
         return override;
@@ -202,6 +209,7 @@ void AppController::refresh()
 void AppController::finishRefresh()
 {
     m_refreshing = false;
+    maybeRunPendingInstall();
 }
 
 void AppController::refreshIndex()
@@ -671,6 +679,42 @@ void AppController::setBootstrapOverride(const QString &url)
     }
     emit settingsChanged();
     refresh();
+}
+
+void AppController::setRuntimeBootstrapOverride(const QString &url)
+{
+    const QString trimmed = url.trimmed();
+    if (trimmed.isEmpty() || isWebUrl(trimmed)) {
+        m_runtimeBootstrapOverride = trimmed;
+        emit settingsChanged();
+    } else {
+        setStatus(tr("Bootstrap URL must be an http or https address"));
+    }
+}
+
+void AppController::queueInstall(const QString &productId, bool quitAfterInstall)
+{
+    m_pendingInstallProductId = productId.trimmed();
+    m_quitAfterPendingInstall = quitAfterInstall;
+}
+
+void AppController::maybeRunPendingInstall()
+{
+    if (m_pendingInstallProductId.isEmpty()) {
+        return;
+    }
+    if (requiresAuth() && !m_signedIn) {
+        setStatus(tr("Sign in first to install %1").arg(m_pendingInstallProductId));
+        return;
+    }
+    const QString productId = m_pendingInstallProductId;
+    m_pendingInstallProductId.clear();
+    m_activeInstallFromCli = m_quitAfterPendingInstall;
+    install(productId);
+    if (!m_installer->isBusy() && m_activeInstallFromCli) {
+        m_activeInstallFromCli = false;
+        QCoreApplication::exit(1);
+    }
 }
 
 void AppController::rebuildCatalog()
